@@ -217,6 +217,11 @@ Lo que encontraron las pruebas:
   Los datos se guardan entre ejecuciones en la caché de GitHub; el informe aparece en el
   resumen de cada ejecución y los resultados quedan como archivos descargables por 90 días.
   Si falla, GitHub avisa por correo.
+- Primera ejecución en GitHub: 9 minutos desde cero. La SBS no bloqueó las descargas desde
+  los servidores de GitHub (440 archivos). Las alertas y todas las cifras del modelo elegido
+  salieron idénticas a las de la computadora local; solo los random forest y los pesos de la
+  logística variaron en decimales, algo habitual al cambiar de procesador (Mac ARM frente a
+  Linux x86). Ninguna conclusión depende de esas cifras.
 - Detalle encontrado al probar: el BCRP ya publicó la tasa de diciembre y el PBI de octubre,
   pero las alertas de octubre no cambian, porque el PBI entra con un mes de rezago.
 

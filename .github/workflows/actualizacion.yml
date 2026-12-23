@@ -43,7 +43,7 @@ jobs:
       # Los datos no están en el repositorio: se guardan entre ejecuciones en la caché,
       # así cada semana solo se descarga lo nuevo. Si la caché se perdió, se baja todo.
       - name: Recuperar datos de la ejecución anterior
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data
           key: datos-${{ github.run_id }}
@@ -62,7 +62,7 @@ jobs:
 
       - name: Guardar datos para la próxima ejecución
         if: success()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data
           key: datos-${{ github.run_id }}
@@ -78,7 +78,7 @@ jobs:
 
       - name: Publicar resultados
         if: success()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: resultados-${{ github.run_number }}
           retention-days: 90
