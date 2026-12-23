@@ -169,8 +169,11 @@ baja lo nuevo. Con `--forzar` vuelve a procesar todo aunque no haya novedades.
 Para abrir el tablero en http://localhost:8501:
 
 ```bash
-.venv/bin/streamlit run app/tablero.py
+.venv/bin/streamlit run app/tablero.py --server.address localhost
 ```
+
+Si no hay datos locales, el tablero descarga la última bodega que publica el flujo semanal en
+los *releases* del repositorio. Así funciona también la versión en línea.
 
 Cada paso también se puede correr por separado: los scripts de `src/` y `dbt build` dentro de
 `transform/`.

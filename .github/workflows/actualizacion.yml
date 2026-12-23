@@ -23,6 +23,8 @@ jobs:
   flujo:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write  # para publicar los datos del tablero en línea
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
@@ -87,3 +89,14 @@ jobs:
             data/modelo/alertas_actuales.csv
             data/modelo/metricas.json
             data/registro/
+
+      # El tablero en Streamlit Community Cloud descarga estos dos archivos al arrancar
+      - name: Publicar datos para el tablero en línea
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view datos > /dev/null 2>&1 || gh release create datos \
+            --title "Datos del tablero" --latest=false \
+            --notes "Última bodega y métricas del modelo. El flujo semanal las reemplaza y el tablero en línea las descarga desde aquí."
+          gh release upload datos data/bodega.duckdb data/modelo/metricas.json --clobber

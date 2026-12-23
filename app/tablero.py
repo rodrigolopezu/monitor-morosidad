@@ -1,10 +1,16 @@
 """Tablero del monitor de riesgo del sistema financiero peruano.
 
-    .venv/bin/streamlit run app/tablero.py
+    .venv/bin/streamlit run app/tablero.py --server.address localhost
 
-Lee la bodega data/bodega.duckdb y las métricas del modelo.
+Lee la bodega data/bodega.duckdb y las métricas del modelo. Si no están (por ejemplo, en
+Streamlit Community Cloud), descarga la última versión que publica el flujo semanal en
+GitHub y la renueva cada pocas horas.
 """
 import json
+import os
+import tempfile
+import time
+import urllib.request
 from pathlib import Path
 
 import altair as alt
@@ -13,8 +19,10 @@ import pandas as pd
 import streamlit as st
 
 RAIZ = Path(__file__).resolve().parent.parent
-BODEGA = RAIZ / "data" / "bodega.duckdb"
-METRICAS = RAIZ / "data" / "modelo" / "metricas.json"
+PUBLICADOS = "https://github.com/rodrigolopezu/monitor-morosidad/releases/download/datos"
+RENOVAR_CADA = 6 * 3600  # segundos
+LOCAL = (RAIZ / "data" / "bodega.duckdb", RAIZ / "data" / "modelo" / "metricas.json")
+DESCARGADOS = Path(tempfile.gettempdir()) / "monitor-morosidad"
 
 GRUPOS = ["corporativo y grandes", "mipyme", "consumo", "hipotecario"]
 NOMBRE = {"corporativo y grandes": "Corporativo y grandes", "mipyme": "MIPYME",
@@ -26,6 +34,40 @@ EVENTOS = pd.DataFrame({"fecha": pd.to_datetime(["2020-03-01", "2024-10-01"]),
 SALDO_MINIMO_MILLONES = 100
 
 st.set_page_config(page_title="Monitor de morosidad", layout="wide")
+
+
+def descargar(nombre):
+    """Baja un archivo publicado; primero a un temporal, para no dejar uno a medias."""
+    destino = DESCARGADOS / nombre
+    DESCARGADOS.mkdir(parents=True, exist_ok=True)
+    pedido = urllib.request.Request(f"{PUBLICADOS}/{nombre}",
+                                    headers={"User-Agent": "monitor-morosidad/0.1"})
+    with urllib.request.urlopen(pedido, timeout=60) as respuesta:
+        contenido = respuesta.read()
+    temporal = destino.with_name(destino.name + ".parcial")
+    temporal.write_bytes(contenido)
+    temporal.replace(destino)
+
+
+def ubicar_datos():
+    """Usa los datos locales si existen; si no, los publicados en GitHub."""
+    if os.environ.get("MONITOR_DATOS") != "publicados" and all(r.exists() for r in LOCAL):
+        return LOCAL
+    rutas = (DESCARGADOS / "bodega.duckdb", DESCARGADOS / "metricas.json")
+    vencidos = [r for r in rutas
+                if not r.exists() or time.time() - r.stat().st_mtime > RENOVAR_CADA]
+    for ruta in vencidos:
+        try:
+            descargar(ruta.name)
+        except OSError:
+            if not ruta.exists():  # sin copia anterior no hay nada que mostrar
+                st.error("No se pudieron descargar los datos publicados. Intenta en unos minutos.")
+                st.stop()
+            os.utime(ruta)  # se sigue con la copia anterior y se reintenta más tarde
+    return rutas
+
+
+BODEGA, METRICAS = ubicar_datos()
 
 
 def consulta(sql):
