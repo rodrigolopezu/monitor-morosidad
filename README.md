@@ -7,6 +7,9 @@ modelada con pruebas de calidad, modelo de machine learning, tablero y ejecució
 **La pregunta:** ¿qué carteras de crédito (banco × grupo de crédito) van a deteriorarse en los
 próximos 3 meses?
 
+**[Ver el tablero en línea →](https://monitor-morosidad-peru.streamlit.app)** (se actualiza
+cada semana; si la app estuvo inactiva, tarda unos segundos en despertar).
+
 ![Resumen del sistema en el tablero](docs/img/tablero_resumen.jpg)
 
 ## Resultados en una mirada

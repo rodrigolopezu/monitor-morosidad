@@ -34,6 +34,8 @@ EVENTOS = pd.DataFrame({"fecha": pd.to_datetime(["2020-03-01", "2024-10-01"]),
 SALDO_MINIMO_MILLONES = 100
 
 st.set_page_config(page_title="Monitor de morosidad", layout="wide")
+# En el celular no cabe el espacio para las etiquetas al final de las líneas
+ES_MOVIL = "Mobi" in (st.context.headers.get("User-Agent") or "")
 
 
 def descargar(nombre):
@@ -95,7 +97,7 @@ def eventos(desde, con_texto=True):
     marcas = EVENTOS[EVENTOS["fecha"] >= desde]
     reglas = alt.Chart(marcas).mark_rule(strokeDash=[4, 4], color="#999999").encode(
         x="fecha:T", tooltip=["evento"])
-    if not con_texto:
+    if not con_texto or ES_MOVIL:
         return reglas
     textos = alt.Chart(marcas).mark_text(align="left", dx=4, dy=8, fontSize=11,
                                          color=TEXTO_SUAVE).encode(
@@ -122,7 +124,8 @@ def lineas(datos, y, serie, orden, titulo_y, formato=".2f", con_eventos=True, al
         x=alt.X("fecha:T", title=None, axis=alt.Axis(format="%Y", grid=False)),
         y=alt.Y(f"{y}:Q", title=titulo_y, axis=alt.Axis(gridColor=REJILLA)),
         color=alt.Color(f"{serie}:N", scale=colores, sort=orden,
-                        legend=alt.Legend(title=None, orient="top")))
+                        legend=alt.Legend(title=None, orient="top",
+                                          **({"columns": 2} if ES_MOVIL else {}))))
     trazo = base.mark_line(strokeWidth=2)
     cercano = alt.selection_point(nearest=True, on="pointerover", fields=["fecha"], empty=False)
     puntos = base.mark_point(size=70, filled=True).encode(
@@ -134,10 +137,11 @@ def lineas(datos, y, serie, orden, titulo_y, formato=".2f", con_eventos=True, al
     finales = separar(datos.sort_values("fecha").groupby(serie).tail(1), y, datos[y])
     etiquetas = alt.Chart(finales).mark_text(align="left", dx=6, fontSize=11, color=TEXTO).encode(
         x="fecha:T", y=alt.Y("y_etiqueta:Q", title=titulo_y), text=f"{serie}:N")
-    capas = [trazo, cruz, puntos, etiquetas]
+    capas = [trazo, cruz, puntos] + ([] if ES_MOVIL else [etiquetas])
     if con_eventos:
         capas.append(eventos(datos["fecha"].min()))
-    return alt.layer(*capas).properties(height=alto, padding={"right": 150})
+    return alt.layer(*capas).properties(height=alto,
+                                        padding={"right": 10 if ES_MOVIL else 150})
 
 
 def cifra(valor, sufijo="%", decimales=2):
@@ -186,7 +190,8 @@ with resumen:
                     use_container_width=True)
     st.caption("Los grupos de empresas existen desde octubre de 2010. Desde octubre de 2024 "
                "la SBS clasifica distinto a las empresas: esos grupos no son comparables "
-               "con los meses anteriores.")
+               "con los meses anteriores. Líneas punteadas: inicio de la pandemia y "
+               "reclasificación de la SBS.")
 
     tabla = grupos[grupos["periodo"] == ultimo].set_index("segmento").reindex(GRUPOS)
     previo = lambda meses: grupos.assign(
