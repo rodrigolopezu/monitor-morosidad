@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_creditos
+    description: Montos de la SBS (reporte B-2334) ya limpios, en miles de soles.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [periodo, banco, tipo_credito, situacion]
+    columns:
+      - name: periodo
+        data_tests: [not_null]
+      - name: banco
+        data_tests: [not_null]
+      - name: situacion
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [vigente, refinanciado, atrasado]
+      - name: familia
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [empresas, consumo, hipotecario]
+      - name: monto_miles_soles
+        data_tests:
+          - not_null
+          # la SBS registra a veces ajustes contables de pocos soles negativos
+          - entre:
+              arguments: {minimo: -1, maximo: 1000000000}
+
+  - name: stg_morosidad_publicada
+    description: Morosidad publicada por la SBS (reporte B-2362), en porcentaje.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [periodo, banco, tipo_credito]
+    columns:
+      - name: morosidad_pct
+        data_tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 100}
+
+  - name: stg_economia
+    description: Series del BCRP, una fila por mes.
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+      - name: inflacion_12m
+        data_tests:
+          - entre:
+              arguments: {minimo: -5, maximo: 20}
+      - name: tipo_cambio
+        data_tests:
+          - entre:
+              arguments: {minimo: 2, maximo: 6}
+      - name: tasa_referencia
+        data_tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 15}

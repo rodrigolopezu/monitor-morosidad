@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: dim_fecha
+    description: Un mes por fila, con el régimen de clasificación de créditos de la SBS.
+    columns:
+      - name: periodo
+        data_tests: [unique, not_null]
+
+  - name: dim_banco
+    description: Un banco por fila, con sus nombres en la SBS y su historia.
+    columns:
+      - name: banco
+        data_tests: [unique, not_null]
+
+  - name: dim_tipo_credito
+    description: Tipos de crédito con su grupo (segmento) y familia.
+    columns:
+      - name: tipo_credito
+        data_tests: [unique, not_null]
+      - name: segmento
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [corporativo y grandes, mipyme, consumo, hipotecario,
+                         empresas sin desglose]
+
+  - name: fct_creditos
+    description: Hechos mensuales por banco y tipo de crédito, con morosidad calculada.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [periodo, banco, tipo_credito]
+    columns:
+      - name: periodo
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_fecha'), field: periodo}
+      - name: banco
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_banco'), field: banco}
+      - name: tipo_credito
+        data_tests:
+          - relationships:
+              arguments: {to: ref('dim_tipo_credito'), field: tipo_credito}
+      - name: morosidad_pct
+        data_tests:
+          - entre:  # margen por redondeo de coma flotante
+              arguments: {minimo: 0, maximo: 100.0001}
+
+  - name: fct_cartera_segmento
+    description: Una fila por mes, banco y grupo de crédito; la unidad del modelo de alertas.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [periodo, banco, segmento]
+
+  - name: fct_sistema_segmento
+    description: Toda la banca múltiple por mes y grupo, más el total.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [periodo, segmento]
+
+  - name: fct_economia
+    description: Contexto económico mensual del BCRP.
+    columns:
+      - name: periodo
+        data_tests:
+          - unique
+          - relationships:
+              arguments: {to: ref('dim_fecha'), field: periodo}

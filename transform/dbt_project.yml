@@ -1,0 +1,23 @@
+name: monitor_morosidad
+version: "1.0.0"
+profile: monitor_morosidad
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+vars:
+  limpio: "../data/limpio"   # relativo a esta carpeta
+  modelo: "../data/modelo"
+
+models:
+  monitor_morosidad:
+    staging:
+      +materialized: table
+    marts:
+      +materialized: table
+    modelo:  # resultados del modelo; se construyen después de entrenar
+      +materialized: table
+      +tags: ["modelo"]

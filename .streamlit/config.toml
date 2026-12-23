@@ -1,0 +1,10 @@
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"
+
+[server]
+headless = true
+address = "localhost"   # solo accesible desde este equipo
+
+[theme]
+base = "light"

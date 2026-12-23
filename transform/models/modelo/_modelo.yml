@@ -1,0 +1,28 @@
+version: 2
+
+models:
+  - name: alertas_actuales
+    description: Ranking de riesgo del último mes publicado por la SBS.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [banco, grupo]
+    columns:
+      - name: puntaje
+        data_tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 0, maximo: 1}
+
+  - name: historial_alertas
+    description: Alertas del periodo de prueba y lo que ocurrió tres meses después.
+    data_tests:
+      - combinacion_unica:
+          arguments:
+            columnas: [banco, grupo, periodo]
+    columns:
+      - name: resultado_modelo
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [acierto, falsa alarma, no detectado, sin novedad]

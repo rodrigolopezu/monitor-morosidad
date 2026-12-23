@@ -1,0 +1,16 @@
+# Lectura de los Excel de la SBS
+xlrd==2.0.2
+openpyxl==3.1.5
+# Datos y modelo
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+# Bodega y transformación
+duckdb==2.0.1
+dbt-core==1.12.8
+dbt-duckdb==1.12.0
+# Orquestación
+prefect==3.9.9
+# Tablero
+streamlit==1.69.0
+altair==6.4.0

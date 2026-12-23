@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+transform/target/
+transform/logs/
+transform/dbt_packages/
+.user.yml
+.DS_Store
+.claude/

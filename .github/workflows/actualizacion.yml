@@ -1,0 +1,89 @@
+name: Actualización de datos y alertas
+
+on:
+  schedule:
+    # Lunes 8:00 de Lima (13:00 UTC). La SBS publica sin fecha fija; si no hay nada
+    # nuevo, el flujo termina en segundos sin volver a entrenar.
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Procesar todo aunque no haya datos nuevos"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: actualizacion
+  cancel-in-progress: false
+
+jobs:
+  flujo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "False"
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+
+      # Los datos no están en el repositorio: se guardan entre ejecuciones en la caché,
+      # así cada semana solo se descarga lo nuevo. Si la caché se perdió, se baja todo.
+      - name: Recuperar datos de la ejecución anterior
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: datos-${{ github.run_id }}
+          restore-keys: datos-
+
+      - name: Ejecutar el flujo
+        env:
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          rm -f data/registro/ultima_ejecucion.md  # el de la caché es de la semana pasada
+          if [ "$FORZAR" = "true" ]; then
+            .venv/bin/python src/flujo_mensual.py --forzar
+          else
+            .venv/bin/python src/flujo_mensual.py
+          fi
+
+      - name: Guardar datos para la próxima ejecución
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: datos-${{ github.run_id }}
+
+      - name: Resumen
+        if: always()
+        run: |
+          if [ -f data/registro/ultima_ejecucion.md ]; then
+            cat data/registro/ultima_ejecucion.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "El flujo falló antes de generar el informe. Revisa el paso anterior." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publicar resultados
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-${{ github.run_number }}
+          retention-days: 90
+          path: |
+            data/bodega.duckdb
+            data/modelo/alertas_actuales.csv
+            data/modelo/metricas.json
+            data/registro/

@@ -1,0 +1,7 @@
+monitor_morosidad:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: ../data/bodega.duckdb
+      threads: 4
